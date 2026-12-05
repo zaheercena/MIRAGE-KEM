@@ -2,7 +2,7 @@
 
 **M**odule-Lattice **I**mplicit-**R**ejection & **A**dversarial **G**rammar **E**ncapsulation — a post-quantum, honey-encryption key-encapsulation mechanism written in Go.
 
-MIRAGE-KEM encrypts and decrypts **any kind of information** (text, files, images, arbitrary binary). Its distinguishing property is the *honey* behaviour: a decryption with the **wrong key** (or a tampered ciphertext) does not return an obvious blob of high-entropy garbage. Instead it deterministically returns a syntactically valid, plausible-looking decoy string. There is no "decryption failed" signal for an automated analyst — human or AI — to latch onto.
+MIRAGE-KEM encrypts and decrypts **any kind of information** (text, files, images, arbitrary binary). Its distinguishing property is the *honey* behaviour: decrypting with the **wrong key** (or a tampered ciphertext) does not return an obvious blob of high-entropy garbage. Instead it deterministically returns a syntactically valid, plausible-looking decoy string. There is no "decryption failed" signal for an automated analyst — human or AI — to latch onto.
 
 > **Status: research / educational reference implementation.** Not audited, not standardised, and not production-hardened. The "resists AI/LLM cryptanalysis" property is a *design goal* of the honey-encryption layer, not a proven security guarantee. Do not use it to protect real secrets. See [Disclaimer](#disclaimer).
 
@@ -12,6 +12,7 @@ MIRAGE-KEM encrypts and decrypts **any kind of information** (text, files, image
 
 - [How it works](#how-it-works)
 - [Install](#install)
+- [Quick start (verified walkthrough)](#quick-start-verified-walkthrough)
 - [CLI usage](#cli-usage)
 - [Library usage](#library-usage)
 - [Package layout](#package-layout)
@@ -50,62 +51,56 @@ MIRAGE-KEM is a **KEM-DEM** construction with a honey-encryption twist.
 
 ## Install
 
-Requires Go 1.24+ (uses the standard-library `crypto/sha3`). No external dependencies.
+Requires **Go 1.24+** (uses the standard-library `crypto/sha3`). No external dependencies.
+
+**Repository:** <https://github.com/zaheercena/MIRAGE-KEM>
+
+Clone it and build the CLI:
 
 ```sh
-go get github.com/braneiq/mirage-kem
-```
-
-Build the CLI from a checkout:
-
-```sh
-git clone https://github.com/braneiq/mirage-kem
+git clone https://github.com/zaheercena/MIRAGE-KEM
 cd MIRAGE-KEM
 make build          # produces ./bin/mirage
 ```
 
----
-
-## CLI usage
+Install the library directly with:
 
 ```sh
-# 1. Generate a keypair
-mirage keygen -pub public.key -sec secret.key
-
-# 2. Encrypt any file (text, image, archive, ...)
-mirage encrypt -pub public.key -in message.bin -out message.mirage
-
-# 3. Decrypt with the correct secret key -> original bytes
-mirage decrypt -sec secret.key -in message.mirage -out message.bin
-
-# Decrypt with the WRONG secret key -> a deterministic decoy, no error
-mirage decrypt -sec wrong.key   -in message.mirage -out decoy.txt
+go get github.com/zaheercena/MIRAGE-KEM
 ```
-
-Example:
-
-```
-$ mirage encrypt -pub public.key -in msg.txt -out msg.mirage
-encrypted 52 bytes -> msg.mirage (2116 bytes)
-
-$ mirage decrypt -sec secret.key -in msg.mirage -out out.txt
-decrypted 52 bytes -> out.txt (authentic)
-
-$ mirage decrypt -sec wrong.key -in msg.mirage -out decoy.txt
-key did not authenticate; wrote 32-byte decoy -> decoy.txt
-```
-
-Add `-seed <64 hex chars>` to `keygen` for deterministic, reproducible keys (useful for tests / known-answer vectors).
 
 ---
 
 ## Quick start (verified walkthrough)
 
-This is a complete, copy-paste session that encrypts the word `Kryptos` and decrypts it back. It was run against this repo and produces exactly the output shown.
+A complete, copy-paste session that encrypts the word `Kryptos` and decrypts it
+back. Run it from the repository root (after `make build`):
+
+Single Command RUN
+```sh
+./bin/mirage keygen -pub public.key -sec
+ secret.key && ./bin/mirage encrypt -pub p
+ublic.key -in kryptos.txt -out kryptos.mir
+age && ./bin/mirage decrypt -sec secret.ke
+y -in kryptos.mirage -out kryptos.out && c
+at kryptos.out
+```
+
+Expected output:
+
+```
+wrote public.key (1568 bytes) and secret.key (3168 bytes)
+encrypted 7 bytes -> kryptos.mirage (2071 bytes)
+decrypted 7 bytes -> kryptos.out (authentic)
+Kryptos is a sculpture by the American artist Jim Sanborn located on the grounds of the Central Intelligence Agency (CIA) headquarters, the George Bush Center for Intelligence in Langley, Virginia
+
+https://en.wikipedia.org/wiki/Kryptos
+```
+
+
+Normal Commands 
 
 ```sh
-cd /Users/zaheercena/go/MIRAGE-KEM
-
 # 1. Generate a keypair
 ./bin/mirage keygen -pub public.key -sec secret.key
 
@@ -133,7 +128,8 @@ Kryptos
 
 ### See the honey/decoy behaviour
 
-Decrypt the same file with a **different** (wrong) secret key. Instead of an error or garbage, you get a deterministic, plausible decoy:
+Decrypt the same file with a **different** (wrong) secret key. Instead of an error
+or garbage, you get a deterministic, plausible decoy:
 
 ```sh
 ./bin/mirage keygen -pub other_pub.key -sec wrong.key
@@ -143,16 +139,47 @@ cat decoy.txt          # -> e.g. "DIRECTIVE confirmed REF_AE149318"
 
 The wrong key never reveals `Kryptos`; it always yields a stable decoy string.
 
-### If `./bin/mirage` does not exist yet
+> **Tip:** keep `secret.key` private and share `public.key` so others can encrypt
+> messages to you. `.gitignore` already excludes `*.key`, `*.ct`, `*.mirage`, etc.,
+> so key material is not committed by accident.
 
-Build it first (requires Go 1.24+):
+---
+
+## CLI usage
+
+Build the binary once (`make build`), then run `./bin/mirage` — or use
+`go run ./cmd/mirage` in place of `./bin/mirage` in any command below.
 
 ```sh
-make build             # produces ./bin/mirage
-# or: go build -o bin/mirage ./cmd/mirage
+# 1. Generate a keypair
+./bin/mirage keygen -pub public.key -sec secret.key
+
+# 2. Encrypt any file (text, image, archive, ...)
+./bin/mirage encrypt -pub public.key -in message.bin -out message.mirage
+
+# 3. Decrypt with the correct secret key -> original bytes
+./bin/mirage decrypt -sec secret.key -in message.mirage -out message.bin
+
+# Decrypt with the WRONG secret key -> a deterministic decoy, no error
+./bin/mirage decrypt -sec wrong.key   -in message.mirage -out decoy.txt
 ```
 
-> Tip: keep `secret.key` private and share `public.key` so others can encrypt messages to you. `.gitignore` already excludes `*.key`, `*.ct`, `*.mirage`, etc., so key material is not committed by accident.
+Example:
+
+```
+$ ./bin/mirage encrypt -pub public.key -in msg.txt -out msg.mirage
+encrypted 52 bytes -> msg.mirage (2116 bytes)
+
+$ ./bin/mirage decrypt -sec secret.key -in msg.mirage -out out.txt
+decrypted 52 bytes -> out.txt (authentic)
+
+$ ./bin/mirage decrypt -sec wrong.key -in msg.mirage -out decoy.txt
+key did not authenticate; wrote 32-byte decoy -> decoy.txt
+```
+
+Add `-seed <64 hex chars>` to `keygen` for deterministic, reproducible **keys**
+(useful for tests and known-answer comparisons). Note that encryption itself still
+uses fresh randomness, so ciphertexts differ between runs even with the same keys.
 
 ---
 
@@ -163,7 +190,7 @@ package main
 
 import (
     "fmt"
-    "github.com/braneiq/mirage-kem"
+    "github.com/zaheercena/MIRAGE-KEM"
 )
 
 func main() {
@@ -183,18 +210,19 @@ func main() {
 }
 ```
 
-Ciphertexts, public keys, and secret keys implement `encoding.BinaryMarshaler` / `BinaryUnmarshaler` for storage and transport.
+Ciphertexts, public keys, and secret keys implement `encoding.BinaryMarshaler` /
+`BinaryUnmarshaler` for storage and transport.
 
 ---
 
 ## Package layout
 
-| Path            | Purpose                                                        |
-|-----------------|----------------------------------------------------------------|
-| `.`             | `mirage` — high-level `KeyGen` / `Encrypt` / `Decrypt` (KEM-DEM) |
-| `kem/`          | Module-LWE core: ring arithmetic, keygen, encaps/decaps, FO    |
-| `dte/`          | Branchless Markov Distribution-Transforming Encoder (honey)    |
-| `cmd/mirage/`   | Command-line interface                                         |
+| Path          | Purpose                                                        |
+|---------------|----------------------------------------------------------------|
+| `.`           | `mirage` — high-level `KeyGen` / `Encrypt` / `Decrypt` (KEM-DEM) |
+| `kem/`        | Module-LWE core: ring arithmetic, keygen, encaps/decaps, FO    |
+| `dte/`        | Branchless Markov Distribution-Transforming Encoder (honey)    |
+| `cmd/mirage/` | Command-line interface                                         |
 
 ---
 
@@ -209,8 +237,8 @@ Ciphertexts, public keys, and secret keys implement `encoding.BinaryMarshaler` /
 ### Known limitations
 
 - Not constant-time throughout (the schoolbook multiply and the DTE are not constant-time); only the FO comparison is.
-- The decoy Markov corpus is tiny; decoys are repetitive. A real deployment would use a domain-trained generative model as the DTE.
-- Key/ciphertext sizes are large (reference, un-compressed).
+- The decoy Markov corpus is tiny, so decoys are repetitive. A real deployment would use a domain-trained generative model as the DTE.
+- Key and ciphertext sizes are large (reference, un-compressed).
 - **Unaudited. Do not use for real secrets.**
 
 ---
@@ -225,24 +253,21 @@ go test -race ./...  # with the race detector
 go test -v ./...     # verbose, per-test output
 ```
 
-The suite covers ring identities, Module-LWE keygen/encaps/decaps round-trips, wrong-key implicit rejection, tamper rejection, key/ciphertext marshalling, the DTE token codec and decoy totality/determinism, and end-to-end "encrypt any bytes" round-trips (empty, text, binary, 1 MiB).
+The suite covers ring identities, Module-LWE keygen/encaps/decaps round-trips,
+wrong-key implicit rejection, tamper rejection, key/ciphertext marshalling, the
+DTE token codec and decoy totality/determinism, and end-to-end "encrypt any bytes"
+round-trips (empty, text, binary, 1 MiB).
 
 ### Manual end-to-end test
 
-Build the CLI and run the [Quick start walkthrough](#quick-start-verified-walkthrough) above — it encrypts `Kryptos` and decrypts it back to `Kryptos`, then shows a wrong key producing a decoy:
-
-```sh
-make build
-./bin/mirage keygen -pub public.key -sec secret.key
-printf 'Kryptos' > kryptos.txt
-./bin/mirage encrypt -pub public.key -in kryptos.txt -out kryptos.mirage
-./bin/mirage decrypt -sec secret.key -in kryptos.mirage -out kryptos.out
-cat kryptos.out      # Kryptos
-```
+Build the CLI and run the [Quick start walkthrough](#quick-start-verified-walkthrough)
+above — it encrypts `Kryptos` and decrypts it back to `Kryptos`, then shows a wrong
+key producing a decoy.
 
 ### Test vectors / deterministic keys
 
-Pass `-seed <64 hex chars>` to `keygen` for reproducible keys, which makes runs repeatable for debugging or known-answer comparisons:
+Pass `-seed <64 hex chars>` to `keygen` for reproducible keys, which makes runs
+repeatable for debugging or known-answer comparisons:
 
 ```sh
 ./bin/mirage keygen -seed 000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f \
@@ -253,7 +278,11 @@ Pass `-seed <64 hex chars>` to `keygen` for reproducible keys, which makes runs 
 
 ## Disclaimer
 
-This is an independent research and educational project. It is **not** a substitute for a vetted, audited cryptographic library (e.g. Go's `crypto/mlkem`). The "misleads AI" behaviour is a honey-encryption design property, not a formal security proof, and the accompanying manuscript/claims have not been peer-reviewed. Use at your own risk.
+This is an independent research and educational project. It is **not** a substitute
+for a vetted, audited cryptographic library (e.g. Go's `crypto/mlkem`). The
+"misleads AI" behaviour is a honey-encryption design property, not a formal
+security proof, and the accompanying manuscript/claims have not been peer-reviewed.
+Use at your own risk.
 
 ## License
 
