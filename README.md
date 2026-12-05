@@ -99,6 +99,63 @@ Add `-seed <64 hex chars>` to `keygen` for deterministic, reproducible keys (use
 
 ---
 
+## Quick start (verified walkthrough)
+
+This is a complete, copy-paste session that encrypts the word `Kryptos` and decrypts it back. It was run against this repo and produces exactly the output shown.
+
+```sh
+cd /Users/zaheercena/go/MIRAGE-KEM
+
+# 1. Generate a keypair
+./bin/mirage keygen -pub public.key -sec secret.key
+
+# 2. Make a file containing the word
+printf 'Kryptos' > kryptos.txt
+
+# 3. Encrypt it
+./bin/mirage encrypt -pub public.key -in kryptos.txt -out kryptos.mirage
+
+# 4. Decrypt it back with the matching secret key
+./bin/mirage decrypt -sec secret.key -in kryptos.mirage -out kryptos.out
+
+# 5. See the result
+cat kryptos.out        # -> Kryptos
+```
+
+Expected output:
+
+```
+wrote public.key (1568 bytes) and secret.key (3168 bytes)
+encrypted 7 bytes -> kryptos.mirage (2071 bytes)
+decrypted 7 bytes -> kryptos.out (authentic)
+Kryptos
+```
+
+### See the honey/decoy behaviour
+
+Decrypt the same file with a **different** (wrong) secret key. Instead of an error or garbage, you get a deterministic, plausible decoy:
+
+```sh
+./bin/mirage keygen -pub other_pub.key -sec wrong.key
+./bin/mirage decrypt -sec wrong.key -in kryptos.mirage -out decoy.txt
+cat decoy.txt          # -> e.g. "DIRECTIVE confirmed REF_AE149318"
+```
+
+The wrong key never reveals `Kryptos`; it always yields a stable decoy string.
+
+### If `./bin/mirage` does not exist yet
+
+Build it first (requires Go 1.24+):
+
+```sh
+make build             # produces ./bin/mirage
+# or: go build -o bin/mirage ./cmd/mirage
+```
+
+> Tip: keep `secret.key` private and share `public.key` so others can encrypt messages to you. `.gitignore` already excludes `*.key`, `*.ct`, `*.mirage`, etc., so key material is not committed by accident.
+
+---
+
 ## Library usage
 
 ```go
@@ -160,12 +217,37 @@ Ciphertexts, public keys, and secret keys implement `encoding.BinaryMarshaler` /
 
 ## Testing
 
+### Automated tests
+
 ```sh
-make test        # go test ./...
-go test -race ./...
+make test            # go test ./...
+go test -race ./...  # with the race detector
+go test -v ./...     # verbose, per-test output
 ```
 
 The suite covers ring identities, Module-LWE keygen/encaps/decaps round-trips, wrong-key implicit rejection, tamper rejection, key/ciphertext marshalling, the DTE token codec and decoy totality/determinism, and end-to-end "encrypt any bytes" round-trips (empty, text, binary, 1 MiB).
+
+### Manual end-to-end test
+
+Build the CLI and run the [Quick start walkthrough](#quick-start-verified-walkthrough) above — it encrypts `Kryptos` and decrypts it back to `Kryptos`, then shows a wrong key producing a decoy:
+
+```sh
+make build
+./bin/mirage keygen -pub public.key -sec secret.key
+printf 'Kryptos' > kryptos.txt
+./bin/mirage encrypt -pub public.key -in kryptos.txt -out kryptos.mirage
+./bin/mirage decrypt -sec secret.key -in kryptos.mirage -out kryptos.out
+cat kryptos.out      # Kryptos
+```
+
+### Test vectors / deterministic keys
+
+Pass `-seed <64 hex chars>` to `keygen` for reproducible keys, which makes runs repeatable for debugging or known-answer comparisons:
+
+```sh
+./bin/mirage keygen -seed 000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f \
+  -pub public.key -sec secret.key
+```
 
 ---
 
