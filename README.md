@@ -53,13 +53,13 @@ MIRAGE-KEM is a **KEM-DEM** construction with a honey-encryption twist.
 Requires Go 1.24+ (uses the standard-library `crypto/sha3`). No external dependencies.
 
 ```sh
-go get github.com/braneiq/mirage-kem
+go get github.com/zaheercena/MIRAGE-KEM
 ```
 
 Build the CLI from a checkout:
 
 ```sh
-git clone https://github.com/braneiq/mirage-kem
+git clone https://github.com/zaheercena/MIRAGE-KEM
 cd MIRAGE-KEM
 make build          # produces ./bin/mirage
 ```
@@ -163,7 +163,7 @@ package main
 
 import (
     "fmt"
-    "github.com/braneiq/mirage-kem"
+    "github.com/zaheercena/MIRAGE-KEM"
 )
 
 func main() {
