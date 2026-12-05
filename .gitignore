@@ -1,0 +1,21 @@
+# Binaries
+/bin/
+mirage
+
+# Test artifacts
+*.test
+*.out
+coverage.*
+
+# Local key material / ciphertext samples must never be committed
+*.key
+*.sk
+*.pk
+*.ct
+*.enc
+secrets/
+
+# OS / editor noise
+.DS_Store
+.idea/
+.vscode/
