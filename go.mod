@@ -1,3 +1,3 @@
-module github.com/zaheercena/MIRAGE-KEM
+module github.com/braneiq/mirage-kem
 
 go 1.27

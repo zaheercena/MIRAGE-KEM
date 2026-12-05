@@ -25,8 +25,8 @@ import (
 	"errors"
 	"io"
 
-	"github.com/zaheercena/MIRAGE-KEM/dte"
-	"github.com/zaheercena/MIRAGE-KEM/kem"
+	"github.com/braneiq/mirage-kem/dte"
+	"github.com/braneiq/mirage-kem/kem"
 )
 
 // PublicKey and SecretKey alias the underlying Module-LWE key types so callers

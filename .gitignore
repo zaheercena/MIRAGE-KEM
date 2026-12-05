@@ -13,9 +13,6 @@ coverage.*
 *.pk
 *.ct
 *.enc
-*.mirage
-decoy.txt
-kryptos.*
 secrets/
 
 # OS / editor noise

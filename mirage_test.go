@@ -5,7 +5,7 @@ import (
 	"crypto/rand"
 	"testing"
 
-	"github.com/zaheercena/MIRAGE-KEM"
+	"github.com/braneiq/mirage-kem"
 )
 
 func mustKeyGen(t *testing.T) (mirage.PublicKey, mirage.SecretKey) {
